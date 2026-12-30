@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import StudioToolbar from '@/components/studio/StudioToolbar.jsx';
@@ -15,6 +15,7 @@ import { useWebcam } from '@/hooks/useWebcam.js';
 function StudioPage() {
   const drawing = useDrawingCanvas();
   const webcam = useWebcam();
+  const toolPanelRef = useRef(null);
 
   const [clearModalOpen, setClearModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
@@ -46,6 +47,7 @@ function StudioPage() {
     clearModalOpen,
     onRequestClear: handleOpenClearPrompt,
     onUiClick: handleGestureUiClick,
+    toolPanelRef,
   });
 
   const handTracking = useHandTracking({
@@ -138,6 +140,7 @@ function StudioPage() {
           className="order-2 flex flex-col lg:order-1"
         >
           <ToolPanel
+            panelRef={toolPanelRef}
             tool={drawing.tool}
             onToolChange={drawing.setTool}
             selectedColor={drawing.color}

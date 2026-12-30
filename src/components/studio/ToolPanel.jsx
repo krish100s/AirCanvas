@@ -1,5 +1,7 @@
 import {
   ArrowUpRight,
+  Check,
+  ChevronsUpDown,
   Circle,
   Diamond,
   Eraser,
@@ -51,6 +53,7 @@ const SHAPE_ICONS = {
 };
 
 function ToolPanel({
+  panelRef,
   tool,
   onToolChange,
   selectedColor,
@@ -69,30 +72,42 @@ function ToolPanel({
 
   return (
     <aside
+      ref={panelRef}
       aria-label="Drawing tools"
-      className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-graphite/85 p-4 lg:p-4.5"
+      className="tool-panel-scroll relative flex flex-col gap-5 rounded-2xl border border-border-subtle bg-graphite/85 p-4 transition-[border-color,box-shadow] duration-150 sm:p-4.5 lg:sticky lg:top-[5.25rem] lg:max-h-[calc(100svh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain"
     >
+      {/* Subtle Neon Lime Gesture-Scrolling Indicator (toggled via DOM attribute, zero re-renders) */}
+      <div
+        aria-hidden="true"
+        className="gesture-scroll-pill pointer-events-none sticky top-0 z-20 -mb-5 flex justify-center"
+      >
+        <span className="inline-flex items-center gap-1 rounded-full border border-neon-lime/55 bg-obsidian/92 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-neon-lime shadow-[0_0_14px_-4px_rgba(182,255,59,0.55)] backdrop-blur-sm">
+          <ChevronsUpDown className="h-3 w-3" strokeWidth={2.2} />
+          Scrolling
+        </span>
+      </div>
+
       {/* Primary Freehand Tool Selection */}
       <div>
-        <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-metallic-silver">
+        <div className="mb-2.5 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-metallic-silver">
           <span>Tools</span>
-          <span className="text-neon-lime">{getToolLabel(tool)}</span>
+          <span className="font-medium text-neon-lime">{getToolLabel(tool)}</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => onToolChange('brush')}
             aria-pressed={tool === 'brush'}
             title="Brush (B)"
             className={cn(
-              'flex h-10 items-center justify-center gap-2 rounded-xl border text-xs font-medium transition-all duration-150 cursor-pointer',
+              'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border text-[13px] font-medium transition-all duration-150',
               tool === 'brush'
                 ? 'border-neon-lime bg-neon-lime font-semibold text-obsidian'
                 : 'border-border-subtle bg-obsidian text-metallic-silver hover:border-border-strong hover:text-soft-white'
             )}
           >
-            <PenTool className="h-3.5 w-3.5" strokeWidth={2.2} />
+            <PenTool className="h-4 w-4" strokeWidth={2.2} />
             Brush
           </button>
 
@@ -102,23 +117,28 @@ function ToolPanel({
             aria-pressed={tool === 'eraser'}
             title="Eraser (E)"
             className={cn(
-              'flex h-10 items-center justify-center gap-2 rounded-xl border text-xs font-medium transition-all duration-150 cursor-pointer',
+              'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border text-[13px] font-medium transition-all duration-150',
               tool === 'eraser'
                 ? 'border-neon-lime bg-neon-lime font-semibold text-obsidian'
                 : 'border-border-subtle bg-obsidian text-metallic-silver hover:border-border-strong hover:text-soft-white'
             )}
           >
-            <Eraser className="h-3.5 w-3.5" strokeWidth={2.2} />
+            <Eraser className="h-4 w-4" strokeWidth={2.2} />
             Eraser
           </button>
         </div>
       </div>
 
       {/* Advanced Shape Tools (8 geometric shapes) */}
-      <div className="border-t border-border-subtle pt-3.5">
-        <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-metallic-silver">
+      <div className="border-t border-border-subtle pt-4">
+        <div className="mb-2.5 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-metallic-silver">
           <span>Shapes</span>
-          <span className={cn(isShape ? 'text-neon-lime' : 'text-metallic-silver/70')}>
+          <span
+            className={cn(
+              'text-[10px]',
+              isShape ? 'font-medium text-neon-lime' : 'text-metallic-silver/75'
+            )}
+          >
             {isShape ? 'Drag to draw' : 'Outline only'}
           </span>
         </div>
@@ -126,7 +146,7 @@ function ToolPanel({
         <div
           role="group"
           aria-label="Shape tools"
-          className="grid grid-cols-4 gap-1.5"
+          className="grid grid-cols-4 gap-2"
         >
           {SHAPE_TOOLS.map((shape) => {
             const Icon = SHAPE_ICONS[shape.id] || Square;
@@ -139,18 +159,20 @@ function ToolPanel({
                 aria-label={`${shape.label} tool`}
                 aria-pressed={isSelected}
                 title={
-                  shape.id === 'rectangle' || shape.id === 'ellipse' || shape.id === 'rounded-rect'
+                  shape.id === 'rectangle' ||
+                  shape.id === 'ellipse' ||
+                  shape.id === 'rounded-rect'
                     ? `${shape.label} (hold Shift for proportional)`
                     : shape.label
                 }
                 className={cn(
-                  'flex h-10 flex-col items-center justify-center rounded-xl border transition-all duration-150 cursor-pointer',
+                  'flex h-12 cursor-pointer items-center justify-center rounded-xl border transition-all duration-150',
                   isSelected
-                    ? 'border-neon-lime bg-neon-lime/15 text-neon-lime shadow-[0_0_12px_-4px_rgba(182,255,59,0.5)]'
+                    ? 'border-neon-lime bg-neon-lime/15 text-neon-lime shadow-[0_0_14px_-4px_rgba(182,255,59,0.55)]'
                     : 'border-border-subtle bg-obsidian text-metallic-silver hover:border-border-strong hover:text-soft-white'
                 )}
               >
-                <Icon className="h-4 w-4" strokeWidth={2} />
+                <Icon className="h-5 w-5" strokeWidth={2} />
               </button>
             );
           })}
@@ -158,19 +180,23 @@ function ToolPanel({
       </div>
 
       {/* Canvas Background Customization */}
-      <div className="border-t border-border-subtle pt-3.5">
-        <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-metallic-silver">
+      <div className="border-t border-border-subtle pt-4">
+        <div className="mb-2.5 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-metallic-silver">
           <span>Background</span>
-          <span className="text-soft-white">{bgLabel}</span>
+          <span className="font-medium text-soft-white">{bgLabel}</span>
         </div>
 
         <div
           role="group"
           aria-label="Canvas background options"
-          className="grid grid-cols-5 gap-1.5"
+          className="grid grid-cols-5 gap-2"
         >
           {CANVAS_BACKGROUNDS.map((bg) => {
             const isSelected = background === bg.id;
+            const isLightSwatch =
+              bg.id === 'white' ||
+              bg.id === 'light-grid' ||
+              (bg.id === 'custom' && !isDarkColor(customBgColor, 140));
 
             if (bg.id === 'custom') {
               return (
@@ -178,9 +204,9 @@ function ToolPanel({
                   key={bg.id}
                   title={`Custom background (${customBgColor.toUpperCase()})`}
                   className={cn(
-                    'relative flex h-9 cursor-pointer items-center justify-center overflow-hidden rounded-lg border transition-all duration-150',
+                    'relative flex h-11 cursor-pointer items-center justify-center overflow-hidden rounded-xl border transition-all duration-150',
                     isSelected
-                      ? 'border-neon-lime ring-2 ring-neon-lime/40'
+                      ? 'scale-[1.04] border-neon-lime ring-2 ring-neon-lime/55 ring-offset-2 ring-offset-graphite'
                       : 'border-dashed border-border-strong bg-obsidian text-metallic-silver hover:border-neon-lime/70 hover:text-neon-lime'
                   )}
                   style={
@@ -189,11 +215,11 @@ function ToolPanel({
                 >
                   <Pipette
                     className={cn(
-                      'pointer-events-none h-3.5 w-3.5',
+                      'pointer-events-none h-4 w-4',
                       isSelected
-                        ? isDarkColor(customBgColor, 140)
-                          ? 'text-soft-white'
-                          : 'text-obsidian'
+                        ? isLightSwatch
+                          ? 'text-obsidian'
+                          : 'text-soft-white'
                         : 'text-current'
                     )}
                     strokeWidth={2.2}
@@ -218,10 +244,10 @@ function ToolPanel({
                 aria-pressed={isSelected}
                 title={bg.label}
                 className={cn(
-                  'relative h-9 overflow-hidden rounded-lg border transition-all duration-150 cursor-pointer',
+                  'relative flex h-11 cursor-pointer items-center justify-center overflow-hidden rounded-xl border transition-all duration-150',
                   isSelected
-                    ? 'border-neon-lime ring-2 ring-neon-lime/40'
-                    : 'border-border-strong hover:border-soft-white/50',
+                    ? 'scale-[1.04] border-neon-lime ring-2 ring-neon-lime/55 ring-offset-2 ring-offset-graphite'
+                    : 'border-border-strong hover:border-soft-white/60',
                   bg.id === 'light-grid' && 'bg-canvas-light-grid',
                   bg.id === 'transparent' && 'bg-canvas-checkerboard'
                 )}
@@ -230,14 +256,28 @@ function ToolPanel({
                     ? { backgroundColor: bg.hex }
                     : undefined
                 }
-              />
+              >
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'flex h-4.5 w-4.5 items-center justify-center rounded-full shadow-sm',
+                      isLightSwatch
+                        ? 'bg-obsidian text-neon-lime'
+                        : 'bg-neon-lime text-obsidian'
+                    )}
+                  >
+                    <Check className="h-3 w-3" strokeWidth={3} />
+                  </span>
+                )}
+              </button>
             );
           })}
         </div>
       </div>
 
       {/* Full-Spectrum Colour Palette + Custom Picker + Brush Size */}
-      <div className="border-t border-border-subtle pt-3.5">
+      <div className="border-t border-border-subtle pt-4">
         <DrawingPalette
           selectedColor={selectedColor}
           onColorChange={onColorChange}
@@ -248,7 +288,7 @@ function ToolPanel({
       </div>
 
       {/* Active Tool Summary */}
-      <div className="mt-auto hidden rounded-xl border border-border-subtle bg-obsidian/80 p-3 font-mono text-[10px] lg:block">
+      <div className="mt-auto hidden rounded-xl border border-border-subtle bg-obsidian/80 p-3.5 font-mono text-[11px] lg:block">
         <div className="flex items-center justify-between text-metallic-silver">
           <span>Active ink</span>
           <span className="inline-flex items-center gap-1.5 text-soft-white">
@@ -266,13 +306,13 @@ function ToolPanel({
             )}
           </span>
         </div>
-        <div className="mt-1.5 flex items-center justify-between text-metallic-silver">
+        <div className="mt-2 flex items-center justify-between text-metallic-silver">
           <span>{isShape ? 'Outline' : 'Stroke width'}</span>
-          <span className="text-neon-lime">
+          <span className="font-medium text-neon-lime">
             {isErasing ? `${effectiveEraserSize}px` : `${brushSize}px`}
           </span>
         </div>
-        <div className="mt-1.5 flex items-center justify-between text-metallic-silver">
+        <div className="mt-2 flex items-center justify-between text-metallic-silver">
           <span>Background</span>
           <span className="text-soft-white">{bgLabel}</span>
         </div>

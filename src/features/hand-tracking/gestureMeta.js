@@ -5,6 +5,7 @@ export const GESTURES = {
   DRAW: 'draw',
   MOVE: 'move',
   PINCH: 'pinch',
+  SCROLL: 'scroll',
   ERASER: 'eraser',
   OPEN_PALM: 'open_palm',
 };
@@ -32,6 +33,12 @@ export const GESTURE_META = {
     id: GESTURES.PINCH,
     label: 'Pinch Click',
     hint: 'Pinch over any control to click',
+    tone: 'accent',
+  },
+  [GESTURES.SCROLL]: {
+    id: GESTURES.SCROLL,
+    label: 'Scroll',
+    hint: 'Three fingers scroll the Tool Panel',
     tone: 'accent',
   },
   [GESTURES.ERASER]: {
@@ -63,6 +70,11 @@ export const GESTURE_GUIDE_ITEMS = [
     id: GESTURES.PINCH,
     title: 'Pinch to Click',
     description: 'Select colours, sizes & buttons',
+  },
+  {
+    id: GESTURES.SCROLL,
+    title: 'Scroll Panel',
+    description: 'Three fingers scroll Tool Panel',
   },
   {
     id: GESTURES.ERASER,

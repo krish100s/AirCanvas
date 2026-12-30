@@ -209,6 +209,8 @@ function CanvasStage({
                   'border-neon-lime/55 bg-obsidian/85 text-neon-lime',
                 activeGesture === GESTURES.PINCH &&
                   'border-neon-lime bg-neon-lime/15 text-neon-lime',
+                activeGesture === GESTURES.SCROLL &&
+                  'border-neon-lime/55 bg-obsidian/85 text-neon-lime',
                 activeGesture === GESTURES.MOVE &&
                   'border-border-strong bg-obsidian/85 text-soft-white',
                 activeGesture === GESTURES.ERASER &&

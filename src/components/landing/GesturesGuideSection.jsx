@@ -4,7 +4,6 @@ import Button from '@/components/common/Button.jsx';
 import SectionHeader from '@/components/common/SectionHeader.jsx';
 import GestureIllustration from './GestureIllustration.jsx';
 import { LANDING_GESTURES } from '@/constants/content.js';
-import { cn } from '@/utils/cn.js';
 
 function GesturesGuideSection() {
   const prefersReducedMotion = useReducedMotion();
@@ -40,17 +39,9 @@ function GesturesGuideSection() {
           </div>
         </div>
 
-        {/* Balanced 3 + 2 centered grid on desktop, 2-col on tablet, 1-col on mobile */}
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
+        {/* Balanced 3 × 2 grid on desktop, 2-col on tablet, 1-col on mobile */}
+        <div className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {LANDING_GESTURES.map((item, index) => {
-            // Equal-width cards: Row 1 has 3 cards, Row 2 has 2 centered cards
-            const placementClass =
-              index === 3
-                ? 'lg:col-span-2 lg:col-start-2'
-                : index === 4
-                  ? 'sm:col-span-2 sm:mx-auto sm:w-full sm:max-w-[calc(50%-0.625rem)] lg:col-span-2 lg:max-w-none'
-                  : 'lg:col-span-2';
-
             return (
               <motion.div
                 key={item.id}
@@ -62,7 +53,7 @@ function GesturesGuideSection() {
                   delay: index * 0.07,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className={cn('h-full', placementClass)}
+                className="h-full"
               >
                 <article
                   tabIndex={0}

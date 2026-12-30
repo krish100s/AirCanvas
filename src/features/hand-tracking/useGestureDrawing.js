@@ -15,11 +15,19 @@ import {
 } from './pinchInteraction.js';
 
 const INDEX_TIP = 8;
+const MIDDLE_TIP = 12;
 const OPEN_PALM_HOLD_MS = 850;
 const CLEAR_COOLDOWN_MS = 1800;
 const PINCH_CLICK_COOLDOWN_MS = 550;
 const POST_DRAW_GUARD_MS = 350;
 const MOVE_ANCHOR_LOCK_MS = 450;
+
+// Tool Panel MOVE-gesture vertical scroll tuning (jitter-free, capped speed)
+const SCROLL_MOVE_THRESHOLD_PX = 2.5;
+const SCROLL_SPEED_MULTIPLIER = 1.65;
+const MAX_SCROLL_STEP_PX = 28;
+const SCROLL_SMOOTHING = 0.45;
+const SCROLL_INDICATOR_HOLD_MS = 180;
 
 /**
  * Orchestrates:
@@ -35,6 +43,7 @@ export function useGestureDrawing({
   clearModalOpen,
   onRequestClear,
   onUiClick,
+  toolPanelRef,
 }) {
   const gestureCursorRef = useRef(null); // Canvas-space DRAW/ERASER cursor
   const globalCursorRef = useRef(null); // Full-viewport MOVE/PINCH cursor
@@ -69,6 +78,16 @@ export function useGestureDrawing({
   const lockedPinchPointRef = useRef(null);
   const clickPulseTimerRef = useRef(null);
 
+  // MOVE-gesture Tool Panel vertical scroll refs (zero 60fps re-renders)
+  const prevPanelYRef = useRef(null);
+  const scrollVelocityRef = useRef(0);
+  const panelScrollTimerRef = useRef(null);
+  const toolPanelRefHolder = useRef(toolPanelRef);
+
+  useEffect(() => {
+    toolPanelRefHolder.current = toolPanelRef;
+  }, [toolPanelRef]);
+
   // Synced refs so handleFrame stays completely stable
   const drawingRef = useRef(drawing);
   const clearModalOpenRef = useRef(clearModalOpen);
@@ -100,6 +119,100 @@ export function useGestureDrawing({
       hoveredHighlightRef.current = null;
     }
   }, []);
+
+  const clearPanelScrollIndicator = useCallback(() => {
+    if (panelScrollTimerRef.current) {
+      clearTimeout(panelScrollTimerRef.current);
+      panelScrollTimerRef.current = null;
+    }
+    const panel = toolPanelRefHolder.current?.current;
+    if (panel) {
+      panel.removeAttribute('data-gesture-scrolling');
+    }
+  }, []);
+
+  const resetPanelScroll = useCallback(() => {
+    prevPanelYRef.current = null;
+    scrollVelocityRef.current = 0;
+    clearPanelScrollIndicator();
+  }, [clearPanelScrollIndicator]);
+
+  const applyPanelGestureScroll = useCallback(
+    (point) => {
+      const panel = toolPanelRefHolder.current?.current;
+      if (!panel || !point || clearModalOpenRef.current) {
+        resetPanelScroll();
+        return;
+      }
+
+      const maxScroll = panel.scrollHeight - panel.clientHeight;
+      if (maxScroll <= 1) {
+        resetPanelScroll();
+        return;
+      }
+
+      const rect = panel.getBoundingClientRect();
+      const inside =
+        point.x >= rect.left &&
+        point.x <= rect.right &&
+        point.y >= rect.top &&
+        point.y <= rect.bottom;
+
+      if (!inside) {
+        resetPanelScroll();
+        return;
+      }
+
+      if (prevPanelYRef.current === null) {
+        prevPanelYRef.current = point.y;
+        return;
+      }
+
+      // Hand UP (smaller Y) -> positive delta -> scrollTop increases (reveals controls below)
+      // Hand DOWN (larger Y) -> negative delta -> scrollTop decreases (reveals controls above)
+      const rawDeltaY = prevPanelYRef.current - point.y;
+      prevPanelYRef.current = point.y;
+
+      if (Math.abs(rawDeltaY) < SCROLL_MOVE_THRESHOLD_PX) {
+        // Keep hand still -> stop scrolling immediately
+        scrollVelocityRef.current = 0;
+        clearPanelScrollIndicator();
+        return;
+      }
+
+      const scaled = rawDeltaY * SCROLL_SPEED_MULTIPLIER;
+      const clamped = Math.max(
+        -MAX_SCROLL_STEP_PX,
+        Math.min(MAX_SCROLL_STEP_PX, scaled)
+      );
+      const smoothedStep =
+        scrollVelocityRef.current * (1 - SCROLL_SMOOTHING) +
+        clamped * SCROLL_SMOOTHING;
+      scrollVelocityRef.current = smoothedStep;
+
+      const nextTop = Math.max(
+        0,
+        Math.min(maxScroll, panel.scrollTop + smoothedStep)
+      );
+      const didScroll = Math.abs(nextTop - panel.scrollTop) > 0.25;
+      panel.scrollTop = nextTop;
+
+      if (didScroll) {
+        panel.dataset.gestureScrolling = rawDeltaY > 0 ? 'up' : 'down';
+        if (panelScrollTimerRef.current) {
+          clearTimeout(panelScrollTimerRef.current);
+        }
+        panelScrollTimerRef.current = setTimeout(() => {
+          const el = toolPanelRefHolder.current?.current;
+          if (el) el.removeAttribute('data-gesture-scrolling');
+          panelScrollTimerRef.current = null;
+        }, SCROLL_INDICATOR_HOLD_MS);
+      } else {
+        clearPanelScrollIndicator();
+      }
+    },
+    [clearPanelScrollIndicator, resetPanelScroll]
+  );
 
   const hideCanvasCursor = useCallback(() => {
     const el = gestureCursorRef.current;
@@ -182,6 +295,7 @@ export function useGestureDrawing({
     lastMovePointRef.current = null;
     lastMoveTimeRef.current = 0;
     pinchArmedRef.current = true;
+    resetPanelScroll();
     hideCanvasCursor();
     hideGlobalCursor();
     if (lastGestureRef.current !== GESTURES.NONE) {
@@ -189,7 +303,7 @@ export function useGestureDrawing({
       setActiveGesture(GESTURES.NONE);
     }
     setOpenPalmProgress(0);
-  }, [hideCanvasCursor, hideGlobalCursor, stopActiveGestureStroke]);
+  }, [hideCanvasCursor, hideGlobalCursor, resetPanelScroll, stopActiveGestureStroke]);
 
   // Reset cleanly when camera stops
   useEffect(() => {
@@ -253,9 +367,17 @@ export function useGestureDrawing({
           strokeSmootherRef.current.reset();
         }
 
-        // When entering MOVE from idle/draw, reset viewport smoother cleanly
-        if (gesture === GESTURES.MOVE && prevGesture !== GESTURES.PINCH) {
+        // When entering MOVE or SCROLL from idle/draw, reset viewport smoother cleanly
+        if (
+          (gesture === GESTURES.MOVE && prevGesture !== GESTURES.PINCH) ||
+          (gesture === GESTURES.SCROLL && prevGesture !== GESTURES.MOVE)
+        ) {
           viewportSmootherRef.current.reset();
+        }
+
+        // Reset panel scroll tracking whenever leaving or freshly entering SCROLL
+        if (gesture !== GESTURES.SCROLL || prevGesture !== GESTURES.SCROLL) {
+          resetPanelScroll();
         }
 
         // Lock cursor at last aimed MOVE position when pinching so small swatches stay targeted
@@ -275,7 +397,27 @@ export function useGestureDrawing({
         }
       }
 
-      // --- GLOBAL CURSOR & PINCH-TO-CLICK (works everywhere, including inside modals!) ---
+      // --- DEDICATED THREE-FINGER TOOL PANEL SCROLL (SCROLL gesture only) ---
+      if (gesture === GESTURES.SCROLL) {
+        hideCanvasCursor();
+        clearHoverHighlight();
+
+        const rawViewport = mapLandmarkToViewport(
+          landmarks[MIDDLE_TIP],
+          window.innerWidth,
+          window.innerHeight
+        );
+        const smoothViewport = viewportSmootherRef.current.next(rawViewport);
+
+        updateGlobalCursorDOM(smoothViewport, 'scroll');
+        applyPanelGestureScroll(smoothViewport);
+        return gesture;
+      }
+
+      // Leaving SCROLL immediately stops & resets panel scroll tracking
+      resetPanelScroll();
+
+      // --- GLOBAL CURSOR & PINCH-TO-CLICK (MOVE / PINCH gestures, unchanged) ---
       if (gesture === GESTURES.MOVE || gesture === GESTURES.PINCH) {
         hideCanvasCursor();
 
@@ -334,7 +476,8 @@ export function useGestureDrawing({
         return gesture;
       }
 
-      // Leaving MOVE / PINCH hides global cursor & hover highlight immediately
+      // Leaving MOVE / PINCH hides global cursor, scroll tracking & hover highlight immediately
+      resetPanelScroll();
       hideGlobalCursor();
 
       // Pause canvas drawing & erasing while clear confirmation modal is open
@@ -405,10 +548,13 @@ export function useGestureDrawing({
       return gesture;
     },
     [
+      applyPanelGestureScroll,
+      clearHoverHighlight,
       hideCanvasCursor,
       hideGlobalCursor,
       pulseGlobalCursor,
       resetGestureState,
+      resetPanelScroll,
       stopActiveGestureStroke,
       updateCanvasCursorDOM,
       updateGlobalCursorDOM,

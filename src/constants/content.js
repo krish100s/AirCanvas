@@ -95,6 +95,14 @@ export const LANDING_GESTURES = [
     description: 'Select colours, brush sizes and tools using a pinch.',
   },
   {
+    id: GESTURES.SCROLL,
+    title: GESTURE_META[GESTURES.SCROLL].label.toUpperCase(),
+    badge: '3 Fingers',
+    gesture: 'Raise index, middle and ring fingers; fold thumb & pinky.',
+    description:
+      'Move hand up or down inside the Tool Panel to scroll controls smoothly.',
+  },
+  {
     id: GESTURES.ERASER,
     title: GESTURE_META[GESTURES.ERASER].label.toUpperCase(),
     badge: 'Fist',

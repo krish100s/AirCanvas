@@ -23,6 +23,7 @@ const PINCH_EXIT_RATIO = 0.48;
 
 // Consecutive frames required before switching committed gesture (debouncing)
 const CONFIRM_FRAMES = {
+  [GESTURES.SCROLL]: 3,
   [GESTURES.DRAW]: 3,
   [GESTURES.MOVE]: 3,
   [GESTURES.PINCH]: 2,
@@ -143,8 +144,15 @@ export function createGestureClassifier() {
 
     const isFist = indexCurled && middleCurled && ringCurled && pinkyCurled;
 
-    // Hysteresis for thumb-index pinch so it never buzzes near threshold
-    if (isPinching) {
+    // Dedicated three-finger SCROLL pose: Index + Middle + Ring raised; Thumb + Pinky folded.
+    // Given highest priority so it never conflicts with MOVE, PINCH, or OPEN_PALM.
+    const isThreeFingerScroll =
+      indexExt && middleExt && ringExt && !pinkyExt && !thumbExt;
+
+    if (isThreeFingerScroll) {
+      isPinching = false;
+    } else if (isPinching) {
+      // Hysteresis for thumb-index pinch so it never buzzes near threshold
       if (pinchRatio > PINCH_EXIT_RATIO) {
         isPinching = false;
       }
@@ -154,7 +162,9 @@ export function createGestureClassifier() {
 
     let rawGesture = GESTURES.NONE;
 
-    if (isPinching && !isFist) {
+    if (isThreeFingerScroll) {
+      rawGesture = GESTURES.SCROLL;
+    } else if (isPinching && !isFist) {
       rawGesture = GESTURES.PINCH;
     } else if (isFist) {
       rawGesture = GESTURES.ERASER;

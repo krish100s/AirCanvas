@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
+  ChevronsUpDown,
   Eraser,
   Hand,
   MousePointer2,
@@ -15,6 +16,7 @@ const GESTURE_ICONS = {
   [GESTURES.DRAW]: PenTool,
   [GESTURES.MOVE]: MousePointer2,
   [GESTURES.PINCH]: Hand,
+  [GESTURES.SCROLL]: ChevronsUpDown,
   [GESTURES.ERASER]: Eraser,
   [GESTURES.OPEN_PALM]: Trash2,
 };

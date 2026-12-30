@@ -190,6 +190,92 @@ function GestureIllustration({ gestureId }) {
     );
   }
 
+  if (gestureId === GESTURES.SCROLL) {
+    return (
+      <svg viewBox="0 0 200 144" fill="none" className="h-full w-full" aria-hidden="true">
+        {/* Subtle vertical scroll track & arrows on the right (animated on card hover) */}
+        <line
+          x1="154"
+          y1="32"
+          x2="154"
+          y2="112"
+          stroke="#323C32"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <g className="gesture-svg-part gesture-scroll-arrows">
+          <path
+            d="M148 44 L154 36 L160 44"
+            stroke="#B6FF3B"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <rect x="151" y="60" width="6" height="24" rx="3" fill="#B6FF3B" />
+          <path
+            d="M148 100 L154 108 L160 100"
+            stroke="#B6FF3B"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+
+        <PalmBase />
+
+        {/* Folded pinky */}
+        <rect x="115" y="79" width="8" height="15" rx="4" fill="#1E241E" stroke="#B8C0B8" strokeOpacity="0.5" strokeWidth="1.3" />
+        {/* Folded thumb across palm */}
+        <path
+          d="M78 102 C68 96 68 86 78 87 L92 91 C96 92 95 100 89 101 Z"
+          fill="#1E241E"
+          stroke="#B8C0B8"
+          strokeOpacity="0.55"
+          strokeWidth="1.3"
+        />
+
+        {/* Three raised fingers: Index + Middle + Ring (active) */}
+        <g className="gesture-svg-part gesture-scroll-fingers">
+          <rect
+            x="80"
+            y="32"
+            width="9.5"
+            height="50"
+            rx="4.75"
+            transform="rotate(-5 85 82)"
+            fill="#1E241E"
+            stroke="#B6FF3B"
+            strokeWidth="1.8"
+          />
+          <rect
+            x="94"
+            y="24"
+            width="10"
+            height="58"
+            rx="5"
+            fill="#1E241E"
+            stroke="#B6FF3B"
+            strokeWidth="1.8"
+          />
+          <rect
+            x="108"
+            y="32"
+            width="9.5"
+            height="50"
+            rx="4.75"
+            transform="rotate(5 113 82)"
+            fill="#1E241E"
+            stroke="#B6FF3B"
+            strokeWidth="1.8"
+          />
+          <circle cx="82.5" cy="36" r="2.6" fill="#B6FF3B" />
+          <circle cx="99" cy="29" r="3" fill="#B6FF3B" />
+          <circle cx="115" cy="36" r="2.6" fill="#B6FF3B" />
+        </g>
+      </svg>
+    );
+  }
+
   if (gestureId === GESTURES.ERASER) {
     return (
       <svg viewBox="0 0 200 144" fill="none" className="h-full w-full" aria-hidden="true">
