@@ -1,0 +1,671 @@
+@import "tailwindcss";
+
+@theme {
+  /* Neon Energy Color Palette */
+  --color-obsidian: #090b09;
+  --color-graphite: #171c17;
+  --color-neon-lime: #b6ff3b;
+  --color-deep-lime: #65a30d;
+  --color-metallic-silver: #b8c0b8;
+  --color-soft-white: #f5f7f2;
+
+  /* Supporting surface tokens */
+  --color-graphite-elevated: #1e241e;
+  --color-border-subtle: #252d25;
+  --color-border-strong: #323c32;
+
+  /* Typography */
+  --font-display: "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+
+  /* Radii */
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-obsidian);
+    color: var(--color-soft-white);
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--color-obsidian);
+    color: var(--color-soft-white);
+    overflow-x: clip;
+  }
+
+  #root {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-neon-lime);
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle architectural grid surfaces */
+.bg-air-grid {
+  background-image:
+    linear-gradient(to right, rgba(184, 192, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(184, 192, 184, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.bg-air-grid-fine {
+  background-image:
+    linear-gradient(to right, rgba(184, 192, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(184, 192, 184, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Studio Canvas Background Surfaces (independent of strokes/history) */
+.bg-canvas-light-grid {
+  background-color: #f5f7f2;
+  background-image:
+    linear-gradient(to right, rgba(23, 28, 23, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 28, 23, 0.09) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.bg-canvas-checkerboard {
+  background-color: #1f241f;
+  background-image:
+    linear-gradient(45deg, #2d342d 25%, transparent 25%),
+    linear-gradient(-45deg, #2d342d 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #2d342d 75%),
+    linear-gradient(-45deg, transparent 75%, #2d342d 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* Animated perspective grid for hero background */
+.bg-air-grid-drift {
+  background-image:
+    linear-gradient(to right, rgba(182, 255, 59, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(184, 192, 184, 0.055) 1px, transparent 1px);
+  background-size: 52px 52px;
+  animation: air-grid-drift 22s linear infinite;
+  will-change: transform;
+}
+
+.bg-perspective-floor {
+  background-image:
+    linear-gradient(to right, rgba(182, 255, 59, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(184, 192, 184, 0.08) 1px, transparent 1px);
+  background-size: 56px 40px;
+  transform: perspective(420px) rotateX(68deg);
+  transform-origin: center bottom;
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent 90%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent 90%);
+  animation: air-perspective-scroll 14s linear infinite;
+}
+
+/* Soft edge vignette masking for hero background grid */
+.mask-radial-fade {
+  -webkit-mask-image: radial-gradient(
+    ellipse 78% 72% at 50% 42%,
+    #000 35%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 78% 72% at 50% 42%,
+    #000 35%,
+    transparent 100%
+  );
+}
+
+/* Subtle refined neon glow for highlighted headline words */
+.neon-text-accent {
+  text-shadow:
+    0 0 18px rgba(182, 255, 59, 0.28),
+    0 0 38px rgba(101, 163, 13, 0.14);
+}
+
+/* Moving diagonal light reflection for feature cards */
+.feature-card-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.feature-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(182, 255, 59, 0.085) 50%,
+    transparent 62%
+  );
+  transform: translateX(-110%) translateY(-10%);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.feature-card-sheen:hover::after {
+  transform: translateX(110%) translateY(10%);
+}
+
+/* Primary button light sweep */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 70%
+  );
+  transform: translateX(-125%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-sheen:hover::before {
+  transform: translateX(125%);
+}
+
+/* Ambient keyframes */
+@keyframes air-grid-drift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 52px 52px;
+  }
+}
+
+@keyframes air-perspective-scroll {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 0 40px;
+  }
+}
+
+@keyframes air-particle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(var(--drift-x, 10px), var(--drift-y, -24px), 0)
+      scale(1.18);
+    opacity: 0.7;
+  }
+}
+
+@keyframes air-ambient-sweep {
+  0%,
+  100% {
+    transform: translate3d(-12%, -8%, 0) scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(12%, 10%, 0) scale(1.12);
+    opacity: 0.6;
+  }
+}
+
+@keyframes air-float-gentle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes air-stroke-loop {
+  0% {
+    stroke-dashoffset: 1000;
+    opacity: 0.35;
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  82% {
+    stroke-dashoffset: 0;
+    opacity: 0.92;
+  }
+  100% {
+    stroke-dashoffset: -1000;
+    opacity: 0.15;
+  }
+}
+
+@keyframes air-timeline-pulse {
+  0% {
+    left: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes air-scan-line {
+  0%,
+  100% {
+    transform: translateY(-28px);
+    opacity: 0.15;
+  }
+  50% {
+    transform: translateY(28px);
+    opacity: 0.65;
+  }
+}
+
+/* Utility classes wired to keyframes */
+.animate-particle-float {
+  animation: air-particle-float var(--duration, 10s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform, opacity;
+}
+
+.animate-ambient-sweep {
+  animation: air-ambient-sweep 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-float-gentle {
+  animation: air-float-gentle var(--float-duration, 6.5s) ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+  will-change: transform;
+}
+
+.animate-stroke-loop {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: air-stroke-loop 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-stroke-loop-slow {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: air-stroke-loop 5.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-timeline-pulse {
+  animation: air-timeline-pulse 3.8s ease-in-out infinite;
+}
+
+.animate-scan-line {
+  animation: air-scan-line 3.2s ease-in-out infinite;
+}
+
+/* Global hand gesture cursor (driven directly via DOM ref for 60fps) */
+.global-hand-cursor {
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.14s ease;
+  will-change: transform, opacity;
+}
+
+.global-hand-cursor-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid #b6ff3b;
+  background-color: rgba(182, 255, 59, 0.08);
+  box-shadow: 0 0 14px rgba(182, 255, 59, 0.35);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.global-hand-cursor-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: #b6ff3b;
+  border: 1.5px solid #090b09;
+  transition: transform 0.14s ease;
+}
+
+.global-hand-cursor-pulse {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1.5px solid #b6ff3b;
+  opacity: 0;
+  transform: scale(0.75);
+  pointer-events: none;
+}
+
+.global-hand-cursor[data-state="hover"] .global-hand-cursor-ring {
+  transform: scale(1.22);
+  background-color: rgba(182, 255, 59, 0.16);
+  box-shadow: 0 0 20px rgba(182, 255, 59, 0.55);
+}
+
+.global-hand-cursor[data-state="pinch"] .global-hand-cursor-ring {
+  transform: scale(0.8);
+  background-color: rgba(182, 255, 59, 0.32);
+  box-shadow: 0 0 22px rgba(182, 255, 59, 0.72);
+}
+
+.global-hand-cursor[data-state="pinch"] .global-hand-cursor-dot {
+  transform: scale(1.3);
+}
+
+.global-hand-cursor[data-click-pulse="true"] .global-hand-cursor-pulse {
+  animation: air-cursor-click-ring 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes air-cursor-click-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+/* Crisp Neon Lime highlight on any Studio UI element hovered by hand cursor */
+[data-gesture-hover="true"] {
+  outline: 2px solid #b6ff3b !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 18px rgba(182, 255, 59, 0.28) !important;
+}
+
+/* Gesture Guide Card — hover & focus-visible scoped micro-interactions */
+.gesture-card {
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 300ms ease,
+    background-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.gesture-card:hover,
+.gesture-card:focus-visible {
+  transform: translate3d(0, -5px, 0);
+  border-color: rgba(182, 255, 59, 0.52);
+  background-color: var(--color-graphite-elevated);
+  box-shadow:
+    0 14px 32px -18px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(182, 255, 59, 0.12),
+    0 0 24px -10px rgba(182, 255, 59, 0.24);
+}
+
+.gesture-card:focus-visible {
+  outline: 2px solid var(--color-neon-lime);
+  outline-offset: 2px;
+}
+
+.gesture-card-glow {
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.gesture-card:hover .gesture-card-glow,
+.gesture-card:focus-visible .gesture-card-glow {
+  opacity: 1;
+}
+
+.gesture-card-badge {
+  transition:
+    border-color 280ms ease,
+    background-color 280ms ease,
+    box-shadow 280ms ease;
+}
+
+.gesture-card:hover .gesture-card-badge,
+.gesture-card:focus-visible .gesture-card-badge {
+  border-color: rgba(182, 255, 59, 0.65);
+  background-color: rgba(182, 255, 59, 0.12);
+  box-shadow: 0 0 14px -4px rgba(182, 255, 59, 0.32);
+}
+
+.gesture-illu-wrap {
+  transition:
+    border-color 300ms ease,
+    filter 300ms ease;
+}
+
+.gesture-card:hover .gesture-illu-wrap,
+.gesture-card:focus-visible .gesture-illu-wrap {
+  border-color: rgba(182, 255, 59, 0.28);
+  filter: brightness(1.1);
+}
+
+/* Smooth base states so mouse leave always restores gracefully */
+.gesture-svg-part {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+}
+
+/* DRAW: flowing stroke draws & index finger moves subtly on hover */
+.gesture-draw-stroke {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 680;
+  opacity: 0.55;
+  transition: stroke-dashoffset 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+}
+
+.gesture-card:hover .gesture-draw-stroke,
+.gesture-card:focus-visible .gesture-draw-stroke {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+.gesture-card:hover .gesture-draw-finger,
+.gesture-card:focus-visible .gesture-draw-finger {
+  animation: gesture-draw-bob 1.9s ease-in-out infinite;
+}
+
+.gesture-card:hover .gesture-draw-ring,
+.gesture-card:focus-visible .gesture-draw-ring {
+  animation: gesture-soft-pulse 1.8s ease-in-out infinite;
+}
+
+/* MOVE: two fingers glide subtly & cursor drifts smoothly on hover */
+.gesture-card:hover .gesture-move-fingers,
+.gesture-card:focus-visible .gesture-move-fingers {
+  animation: gesture-move-tilt 2.2s ease-in-out infinite;
+}
+
+.gesture-card:hover .gesture-move-cursor,
+.gesture-card:focus-visible .gesture-move-cursor {
+  animation: gesture-cursor-drift 2.2s ease-in-out infinite;
+}
+
+/* SELECT (Pinch): gentle pinch closing & opening motion on hover */
+.gesture-card:hover .gesture-pinch-index,
+.gesture-card:focus-visible .gesture-pinch-index {
+  animation: gesture-pinch-upper 1.8s ease-in-out infinite;
+}
+
+.gesture-card:hover .gesture-pinch-thumb,
+.gesture-card:focus-visible .gesture-pinch-thumb {
+  animation: gesture-pinch-lower 1.8s ease-in-out infinite;
+}
+
+.gesture-card:hover .gesture-pinch-ring,
+.gesture-card:focus-visible .gesture-pinch-ring {
+  animation: gesture-soft-pulse 1.8s ease-out infinite;
+}
+
+/* ERASER: very slight fist wiping motion & subtle sweep rotation on hover */
+.gesture-card:hover .gesture-eraser-fist,
+.gesture-card:focus-visible .gesture-eraser-fist {
+  animation: gesture-eraser-wipe 2s ease-in-out infinite;
+}
+
+.gesture-card:hover .gesture-eraser-halo,
+.gesture-card:focus-visible .gesture-eraser-halo {
+  animation: gesture-slow-spin 10s linear infinite;
+}
+
+/* CLEAR CANVAS: gentle open-palm pulse & expanding confirmation ring on hover */
+.gesture-card:hover .gesture-palm-hand,
+.gesture-card:focus-visible .gesture-palm-hand {
+  animation: gesture-palm-breathe 2.2s ease-in-out infinite;
+}
+
+.gesture-palm-ring {
+  opacity: 0;
+  transform: scale(0.92);
+  transform-origin: 100px 76px;
+}
+
+.gesture-card:hover .gesture-palm-ring,
+.gesture-card:focus-visible .gesture-palm-ring {
+  animation: gesture-confirm-expand 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes gesture-draw-bob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(2px, -3px, 0); }
+}
+
+@keyframes gesture-move-tilt {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(2px, -2px, 0) rotate(2deg); }
+}
+
+@keyframes gesture-cursor-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(6px, -4px, 0); }
+}
+
+@keyframes gesture-pinch-upper {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(0, 3px, 0); }
+  75% { transform: translate3d(0, -1.5px, 0); }
+}
+
+@keyframes gesture-pinch-lower {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(0, -3px, 0); }
+  75% { transform: translate3d(0, 1.5px, 0); }
+}
+
+@keyframes gesture-eraser-wipe {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(-4px, 0, 0); }
+  70% { transform: translate3d(4px, 0, 0); }
+}
+
+@keyframes gesture-slow-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gesture-palm-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+@keyframes gesture-soft-pulse {
+  0%, 100% { transform: scale(0.88); opacity: 0.85; }
+  50% { transform: scale(1.38); opacity: 0.15; }
+}
+
+@keyframes gesture-confirm-expand {
+  0% { transform: scale(0.88); opacity: 0.72; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+/* Respect user reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .bg-air-grid-drift,
+  .bg-perspective-floor,
+  .animate-particle-float,
+  .animate-ambient-sweep,
+  .animate-float-gentle,
+  .animate-timeline-pulse,
+  .animate-scan-line {
+    animation: none !important;
+  }
+
+  .animate-stroke-loop,
+  .animate-stroke-loop-slow {
+    animation: none !important;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .feature-card-sheen::after,
+  .btn-sheen::before {
+    display: none;
+  }
+
+  .gesture-card,
+  .gesture-card-glow,
+  .gesture-card-badge,
+  .gesture-illu-wrap,
+  .gesture-svg-part,
+  .gesture-draw-stroke {
+    transition: none !important;
+  }
+
+  .gesture-card:hover,
+  .gesture-card:focus-visible {
+    transform: none !important;
+  }
+
+  .gesture-card:hover *,
+  .gesture-card:focus-visible * {
+    animation: none !important;
+  }
+
+  .gesture-draw-stroke {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
