@@ -488,32 +488,6 @@
   outline-offset: 2px;
 }
 
-/* Soft White / Metallic Silver accent variant for LEFT HAND (UI Control) cards */
-.gesture-card-silver:hover,
-.gesture-card-silver:focus-visible {
-  border-color: rgba(245, 247, 242, 0.45);
-  box-shadow:
-    0 14px 32px -18px rgba(0, 0, 0, 0.85),
-    0 0 0 1px rgba(245, 247, 242, 0.1),
-    0 0 22px -10px rgba(245, 247, 242, 0.2);
-}
-
-.gesture-card-silver:focus-visible {
-  outline-color: var(--color-soft-white);
-}
-
-.gesture-card-silver:hover .gesture-card-badge,
-.gesture-card-silver:focus-visible .gesture-card-badge {
-  border-color: rgba(245, 247, 242, 0.55);
-  background-color: rgba(245, 247, 242, 0.1);
-  box-shadow: 0 0 14px -4px rgba(245, 247, 242, 0.22);
-}
-
-.gesture-card-silver:hover .gesture-illu-wrap,
-.gesture-card-silver:focus-visible .gesture-illu-wrap {
-  border-color: rgba(245, 247, 242, 0.24);
-}
-
 .gesture-card-glow {
   opacity: 0;
   transition: opacity 320ms ease;

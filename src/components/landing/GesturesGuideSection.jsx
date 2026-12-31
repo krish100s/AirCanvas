@@ -4,7 +4,6 @@ import Button from '@/components/common/Button.jsx';
 import SectionHeader from '@/components/common/SectionHeader.jsx';
 import GestureIllustration from './GestureIllustration.jsx';
 import { LANDING_GESTURE_GROUPS } from '@/constants/content.js';
-import { cn } from '@/utils/cn.js';
 
 function GesturesGuideSection() {
   const prefersReducedMotion = useReducedMotion();
@@ -43,9 +42,7 @@ function GesturesGuideSection() {
 
         {/* Two Independent Hand Control Groups */}
         <div className="mt-14 flex flex-col gap-12">
-          {LANDING_GESTURE_GROUPS.map((group, groupIndex) => {
-            const isLime = group.accent === 'lime';
-            return (
+          {LANDING_GESTURE_GROUPS.map((group, groupIndex) => (
               <div key={group.id}>
                 {/* Distinct Group Header */}
                 <motion.div
@@ -60,20 +57,13 @@ function GesturesGuideSection() {
                   className="mb-5 flex flex-col gap-2 border-b border-border-subtle pb-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-center gap-3">
-                    <span
-                      className={cn(
-                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold',
-                        isLime
-                          ? 'border-neon-lime/70 bg-neon-lime text-obsidian'
-                          : 'border-soft-white/55 bg-obsidian text-soft-white'
-                      )}
-                    >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-neon-lime/70 bg-neon-lime font-mono text-xs font-bold text-obsidian">
                       {group.badge}
                     </span>
 
                     <div>
                       <h3 className="flex flex-wrap items-center gap-x-2 font-mono text-xs font-semibold uppercase tracking-[0.16em]">
-                        <span className={isLime ? 'text-neon-lime' : 'text-soft-white'}>
+                        <span className="text-neon-lime">
                           {group.handLabel}
                         </span>
                         <span className="text-border-strong">—</span>
@@ -106,40 +96,28 @@ function GesturesGuideSection() {
                         tabIndex={0}
                         aria-label={`${group.handLabel} ${item.title}: ${item.gesture}`}
                         onMouseMove={handleCardMouseMove}
-                        className={cn(
-                          'gesture-card relative flex h-full flex-col overflow-hidden rounded-2xl border border-border-subtle bg-graphite/80 p-5 sm:p-6',
-                          !isLime && 'gesture-card-silver'
-                        )}
+                        className="gesture-card relative flex h-full flex-col overflow-hidden rounded-2xl border border-border-subtle bg-graphite/80 p-5 sm:p-6"
                       >
                         {/* Soft inner radial glow (hover & focus-visible only) */}
                         <span
                           aria-hidden="true"
                           className="gesture-card-glow pointer-events-none absolute inset-0"
                           style={{
-                            background: isLime
-                              ? 'radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 38%), rgba(182, 255, 59, 0.085), transparent 72%)'
-                              : 'radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 38%), rgba(245, 247, 242, 0.075), transparent 72%)',
+                            background:
+                              'radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 38%), rgba(182, 255, 59, 0.085), transparent 72%)',
                           }}
                         />
 
                         {/* Subtle top hairline illumination */}
                         <span
                           aria-hidden="true"
-                          className={cn(
-                            'gesture-card-glow pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent',
-                            isLime ? 'via-neon-lime/65' : 'via-soft-white/55'
-                          )}
+                          className="gesture-card-glow pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-neon-lime/65 to-transparent"
                         />
 
                         <div className="relative z-10 flex flex-1 flex-col">
                           {/* Card Header Row */}
                           <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={cn(
-                                'gesture-card-badge inline-flex h-7 items-center gap-1.5 rounded-md border border-border-strong bg-obsidian px-2.5 font-mono text-[10px] font-semibold tracking-[0.14em]',
-                                isLime ? 'text-neon-lime' : 'text-soft-white'
-                              )}
-                            >
+                            <span className="gesture-card-badge inline-flex h-7 items-center gap-1.5 rounded-md border border-border-strong bg-obsidian px-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-neon-lime">
                               <span className="opacity-70">{group.badge} ·</span>
                               {item.title}
                             </span>
@@ -150,19 +128,11 @@ function GesturesGuideSection() {
 
                           {/* Recognizable Hand Pose Illustration */}
                           <div className="gesture-illu-wrap mt-4 aspect-[20/14] w-full overflow-hidden rounded-xl border border-border-subtle bg-obsidian bg-air-grid-fine">
-                            <GestureIllustration
-                              gestureId={item.id}
-                              accent={group.accent}
-                            />
+                            <GestureIllustration gestureId={item.id} />
                           </div>
 
                           {/* Gesture Instruction & Description */}
-                          <p
-                            className={cn(
-                              'mt-5 font-mono text-[11px] font-medium',
-                              isLime ? 'text-neon-lime' : 'text-soft-white'
-                            )}
-                          >
+                          <p className="mt-5 font-mono text-[11px] font-medium text-neon-lime">
                             {item.gesture}
                           </p>
                           <p className="mt-2 text-sm leading-relaxed text-metallic-silver">
@@ -174,8 +144,7 @@ function GesturesGuideSection() {
                   ))}
                 </div>
               </div>
-            );
-          })}
+          ))}
         </div>
       </div>
     </section>
