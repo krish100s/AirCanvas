@@ -1,5 +1,4 @@
-// Real-time MediaPipe Hand Landmarker status definitions.
-// Gesture-based drawing is intentionally deferred to the next milestone.
+// Real-time two-hand MediaPipe Hand Landmarker status definitions.
 
 export const TRACKING_STATES = {
   CAMERA_OFF: 'camera_off',
@@ -29,14 +28,14 @@ export const TRACKING_STATUS_META = {
     shortLabel: 'No Hand',
     tone: 'idle',
     description:
-      'Hand Landmarker is active. Hold one hand clearly in front of the camera.',
+      'Hand Landmarker is active. Left hand controls UI; Right hand draws on the canvas.',
   },
   [TRACKING_STATES.HAND_DETECTED]: {
     label: 'Hand Detected',
     shortLabel: 'Hand Detected',
     tone: 'active',
     description:
-      'Tracking 21 landmarks live. Raise index to draw, index + middle to move, fist to erase.',
+      'Two-hand tracking active. Left hand: Move, Scroll & Pinch. Right hand: Draw, Erase & Clear.',
   },
   [TRACKING_STATES.ERROR]: {
     label: 'Tracking Error',

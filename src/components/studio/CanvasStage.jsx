@@ -13,7 +13,8 @@ function CanvasStage({
   containerRef,
   canvasRef,
   gestureCursorRef,
-  activeGesture = GESTURES.NONE,
+  leftGesture = GESTURES.NONE,
+  rightGesture = GESTURES.NONE,
   openPalmProgress = 0,
   tool,
   color,
@@ -30,8 +31,10 @@ function CanvasStage({
   const isErasing = tool === 'eraser';
   const isShape = isShapeTool(tool);
   const lightBg = isLightBackground(background, customBgColor);
-  const gestureMeta = getGestureMeta(activeGesture);
-  const showGestureBadge = activeGesture !== GESTURES.NONE;
+  const leftMeta = getGestureMeta(leftGesture);
+  const rightMeta = getGestureMeta(rightGesture);
+  const showGestureBadge =
+    leftGesture !== GESTURES.NONE || rightGesture !== GESTURES.NONE;
   const indicatorSize = Math.max(
     isErasing ? Math.max(brushSize * 2, 10) : isShape ? 16 : brushSize,
     8
@@ -194,7 +197,7 @@ function CanvasStage({
           }}
         />
 
-        {/* Live Gesture Status Pill on Canvas (when hand gesture active) */}
+        {/* Live Dual-Hand Gesture Status Pills on Canvas */}
         <AnimatePresence>
           {showGestureBadge && (
             <motion.div
@@ -203,37 +206,57 @@ function CanvasStage({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16 }}
-              className={cn(
-                'pointer-events-none absolute top-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] backdrop-blur-md',
-                activeGesture === GESTURES.DRAW &&
-                  'border-neon-lime/55 bg-obsidian/85 text-neon-lime',
-                activeGesture === GESTURES.PINCH &&
-                  'border-neon-lime bg-neon-lime/15 text-neon-lime',
-                activeGesture === GESTURES.SCROLL &&
-                  'border-neon-lime/55 bg-obsidian/85 text-neon-lime',
-                activeGesture === GESTURES.MOVE &&
-                  'border-border-strong bg-obsidian/85 text-soft-white',
-                activeGesture === GESTURES.ERASER &&
-                  'border-soft-white/45 bg-obsidian/85 text-soft-white',
-                activeGesture === GESTURES.OPEN_PALM &&
-                  'border-yellow-400/55 bg-obsidian/90 text-yellow-300'
-              )}
+              className="pointer-events-none absolute top-3.5 left-1/2 z-20 flex -translate-x-1/2 flex-wrap items-center justify-center gap-2"
             >
-              <Hand className="h-3 w-3" strokeWidth={2.2} />
-              <span>
-                {activeGesture === GESTURES.PINCH
-                  ? 'Pinch Click'
-                  : activeGesture === GESTURES.OPEN_PALM
-                    ? 'Hold to Clear…'
-                    : gestureMeta.label}
-              </span>
-              {activeGesture === GESTURES.OPEN_PALM && openPalmProgress > 0 && (
-                <span className="h-1.5 w-12 overflow-hidden rounded-full bg-border-strong">
-                  <span
-                    className="block h-full bg-yellow-400 transition-[width] duration-75"
-                    style={{ width: `${Math.round(openPalmProgress * 100)}%` }}
-                  />
-                </span>
+              {rightGesture !== GESTURES.NONE && (
+                <div
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] backdrop-blur-md',
+                    rightGesture === GESTURES.DRAW &&
+                      'border-neon-lime/55 bg-obsidian/85 text-neon-lime',
+                    rightGesture === GESTURES.ERASER &&
+                      'border-soft-white/45 bg-obsidian/85 text-soft-white',
+                    rightGesture === GESTURES.OPEN_PALM &&
+                      'border-yellow-400/55 bg-obsidian/90 text-yellow-300'
+                  )}
+                >
+                  <Hand className="h-3 w-3" strokeWidth={2.2} />
+                  <span>
+                    R:{' '}
+                    {rightGesture === GESTURES.OPEN_PALM
+                      ? 'Hold to Clear…'
+                      : rightMeta.label}
+                  </span>
+                  {rightGesture === GESTURES.OPEN_PALM && openPalmProgress > 0 && (
+                    <span className="h-1.5 w-10 overflow-hidden rounded-full bg-border-strong">
+                      <span
+                        className="block h-full bg-yellow-400 transition-[width] duration-75"
+                        style={{ width: `${Math.round(openPalmProgress * 100)}%` }}
+                      />
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {leftGesture !== GESTURES.NONE && (
+                <div
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] backdrop-blur-md',
+                    leftGesture === GESTURES.PINCH
+                      ? 'border-neon-lime bg-neon-lime/15 text-neon-lime'
+                      : leftGesture === GESTURES.SCROLL
+                        ? 'border-neon-lime/55 bg-obsidian/85 text-neon-lime'
+                        : 'border-soft-white/35 bg-obsidian/85 text-soft-white'
+                  )}
+                >
+                  <Hand className="h-3 w-3" strokeWidth={2.2} />
+                  <span>
+                    L:{' '}
+                    {leftGesture === GESTURES.PINCH
+                      ? 'Pinch Click'
+                      : leftMeta.label}
+                  </span>
+                </div>
               )}
             </motion.div>
           )}

@@ -2,7 +2,6 @@ import {
   AlertCircle,
   Camera,
   CameraOff,
-  Crosshair,
   Hand,
   Loader2,
   RotateCcw,
@@ -27,6 +26,72 @@ const TRACKING_BADGE_STYLES = {
     'border-red-500/40 bg-red-500/10 text-red-300',
 };
 
+function HandRoleCard({ roleTitle, roleTag, detected, gesture, accent = 'lime' }) {
+  const gestureMeta = getGestureMeta(gesture);
+  const isActiveGesture = gesture !== GESTURES.NONE;
+
+  return (
+    <div
+      className={cn(
+        'rounded-lg border px-2.5 py-2 font-mono text-[10px] transition-colors duration-150',
+        detected
+          ? accent === 'lime'
+            ? 'border-neon-lime/45 bg-neon-lime/8'
+            : 'border-soft-white/35 bg-graphite/90'
+          : 'border-border-subtle bg-graphite/55'
+      )}
+    >
+      <div className="flex items-center justify-between gap-1">
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider',
+            detected
+              ? accent === 'lime'
+                ? 'text-neon-lime'
+                : 'text-soft-white'
+              : 'text-metallic-silver'
+          )}
+        >
+          <span
+            className={cn(
+              'h-1.5 w-1.5 rounded-full',
+              detected
+                ? accent === 'lime'
+                  ? 'bg-neon-lime'
+                  : 'bg-soft-white'
+                : 'bg-metallic-silver/45'
+            )}
+          />
+          {roleTitle}
+        </span>
+      </div>
+
+      <p className="mt-1 text-[9px] uppercase tracking-wider text-metallic-silver/85">
+        {roleTag}
+      </p>
+
+      <p
+        className={cn(
+          'mt-1.5 truncate text-[10px] font-medium',
+          detected
+            ? isActiveGesture
+              ? accent === 'lime'
+                ? 'text-neon-lime'
+                : 'text-soft-white'
+              : 'text-soft-white'
+            : 'text-metallic-silver/70'
+        )}
+      >
+        {detected
+          ? gesture === GESTURES.PINCH
+            ? 'Pinch Click'
+            : gestureMeta.label
+          : 'Not detected'}
+      </p>
+    </div>
+  );
+}
+
 function WebcamPanel({
   videoRef,
   status,
@@ -36,29 +101,32 @@ function WebcamPanel({
   onStart,
   onStop,
   tracking,
-  activeGesture = GESTURES.NONE,
+  leftGesture = GESTURES.NONE,
+  rightGesture = GESTURES.NONE,
 }) {
   const {
     overlayCanvasRef,
     status: trackingState,
     statusMeta,
     error: trackingError,
-    indexTip,
-    landmarkCount,
-    handedness,
+    leftDetected,
+    rightDetected,
     delegate,
     retry: retryTracking,
   } = tracking;
 
-  const isHandDetected = trackingState === TRACKING_STATES.HAND_DETECTED;
   const isTrackingInitializing = trackingState === TRACKING_STATES.INITIALIZING;
   const isTrackingError = trackingState === TRACKING_STATES.ERROR;
-  const gestureMeta = getGestureMeta(activeGesture);
-  const isPinching = activeGesture === GESTURES.PINCH;
+  const detectedCount = (leftDetected ? 1 : 0) + (rightDetected ? 1 : 0);
+
+  const badgeLabel =
+    trackingState === TRACKING_STATES.HAND_DETECTED
+      ? `${detectedCount} Hand${detectedCount === 1 ? '' : 's'}`
+      : statusMeta.label;
 
   return (
     <aside
-      aria-label="Camera and hand tracking panel"
+      aria-label="Camera and two-hand tracking panel"
       className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-graphite/85 p-4 lg:p-5"
     >
       {/* Panel Header */}
@@ -94,7 +162,7 @@ function WebcamPanel({
         </span>
       </div>
 
-      {/* Video Viewport + Landmark Overlay Canvas */}
+      {/* Video Viewport + Dual-Hand Landmark Overlay Canvas */}
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-border-strong bg-obsidian">
         <video
           ref={videoRef}
@@ -108,7 +176,7 @@ function WebcamPanel({
           )}
         />
 
-        {/* Real-time 21-point Hand Landmarks & Fingertip Overlay */}
+        {/* Real-time 2-Hand Landmark & Fingertip Overlay */}
         <canvas
           ref={overlayCanvasRef}
           aria-hidden="true"
@@ -118,13 +186,13 @@ function WebcamPanel({
           )}
         />
 
-        {/* Subtle Top-Left Live Tracking Pill over Video */}
+        {/* Live Count Pill over Video */}
         {isActive && (
           <div className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full border border-white/10 bg-obsidian/75 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider backdrop-blur-md">
             <span
               className={cn(
                 'h-1.5 w-1.5 rounded-full',
-                isHandDetected && 'bg-neon-lime',
+                detectedCount > 0 && 'bg-neon-lime',
                 isTrackingInitializing && 'animate-pulse bg-yellow-400',
                 isTrackingError && 'bg-red-400',
                 trackingState === TRACKING_STATES.NO_HAND && 'bg-metallic-silver'
@@ -132,7 +200,7 @@ function WebcamPanel({
             />
             <span
               className={cn(
-                isHandDetected
+                detectedCount > 0
                   ? 'text-neon-lime'
                   : isTrackingInitializing
                     ? 'text-yellow-300'
@@ -141,7 +209,8 @@ function WebcamPanel({
                       : 'text-soft-white'
               )}
             >
-              {statusMeta.label}
+              {badgeLabel}
+              {delegate && detectedCount > 0 ? ` · ${delegate}` : ''}
             </span>
           </div>
         )}
@@ -156,8 +225,8 @@ function WebcamPanel({
               Camera is turned off
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-metallic-silver">
-              Click Start Camera to preview your local feed and enable MediaPipe
-              hand tracking.
+              Start Camera to enable two-hand controls: Left for UI, Right for
+              drawing.
             </p>
           </div>
         )}
@@ -246,18 +315,18 @@ function WebcamPanel({
         )}
       </div>
 
-      {/* Hand Tracking Status & Live Fingertip Telemetry */}
+      {/* Dual-Hand Tracking Status Cards */}
       <div className="rounded-xl border border-border-subtle bg-obsidian/80 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-soft-white">
             <Hand
               className={cn(
                 'h-3.5 w-3.5',
-                isHandDetected ? 'text-neon-lime' : 'text-metallic-silver'
+                detectedCount > 0 ? 'text-neon-lime' : 'text-metallic-silver'
               )}
               strokeWidth={2}
             />
-            Hand Tracking
+            Two-Hand Control
           </span>
           <span
             className={cn(
@@ -269,64 +338,34 @@ function WebcamPanel({
             {isTrackingInitializing && (
               <Loader2 className="h-2.5 w-2.5 animate-spin" strokeWidth={2.4} />
             )}
-            {statusMeta.label}
+            {badgeLabel}
           </span>
         </div>
 
-        <p className="mt-2 text-[11px] leading-relaxed text-metallic-silver">
-          {isTrackingError && trackingError
-            ? trackingError.message
-            : statusMeta.description}
-        </p>
+        {/* Independent Left & Right Hand Indicators */}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <HandRoleCard
+            roleTitle="Left Hand"
+            roleTag="UI Control"
+            detected={leftDetected}
+            gesture={leftGesture}
+            accent="white"
+          />
+          <HandRoleCard
+            roleTitle="Right Hand"
+            roleTag="Drawing"
+            detected={rightDetected}
+            gesture={rightGesture}
+            accent="lime"
+          />
+        </div>
 
-        {/* Live Fingertip Coordinates & Gesture Readout */}
-        {isHandDetected && (
-          <div className="mt-3 flex flex-col gap-2 border-t border-border-subtle pt-3 font-mono text-[10px]">
-            <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-graphite/80 px-2.5 py-1.5">
-              <span className="text-metallic-silver">Gesture</span>
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider',
-                  isPinching || activeGesture === GESTURES.DRAW
-                    ? 'text-neon-lime'
-                    : activeGesture === GESTURES.OPEN_PALM
-                      ? 'text-yellow-300'
-                      : 'text-soft-white'
-                )}
-              >
-                {isPinching && (
-                  <span className="h-1.5 w-1.5 animate-ping rounded-full bg-neon-lime" />
-                )}
-                {isPinching ? 'Pinch Click' : gestureMeta.label}
-              </span>
-            </div>
-
-            {indexTip && (
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-lg border border-border-subtle bg-graphite/80 px-2.5 py-1.5">
-                  <span className="flex items-center gap-1 text-metallic-silver">
-                    <Crosshair className="h-2.5 w-2.5 text-neon-lime" strokeWidth={2.2} />
-                    Index Tip
-                  </span>
-                  <span className="mt-0.5 block tabular-nums text-soft-white">
-                    {Math.round(indexTip.x * 100)}% , {Math.round(indexTip.y * 100)}%
-                  </span>
-                </div>
-
-                <div className="rounded-lg border border-border-subtle bg-graphite/80 px-2.5 py-1.5">
-                  <span className="block text-metallic-silver">
-                    Landmarks{handedness ? ` · ${handedness}` : ''}
-                  </span>
-                  <span className="mt-0.5 block tabular-nums text-neon-lime">
-                    {landmarkCount} / 21{delegate ? ` · ${delegate}` : ''}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
+        {isTrackingError && trackingError && (
+          <p className="mt-2.5 text-[11px] leading-relaxed text-red-300">
+            {trackingError.message}
+          </p>
         )}
 
-        {/* Retry Model Init Button if Tracking Failed */}
         {isTrackingError && isActive && (
           <Button
             variant="secondary"
@@ -340,8 +379,8 @@ function WebcamPanel({
         )}
       </div>
 
-      {/* Compact Gesture Reference Guide */}
-      <GestureGuide activeGesture={activeGesture} />
+      {/* Compact Two-Hand Gesture Reference Guide */}
+      <GestureGuide leftGesture={leftGesture} rightGesture={rightGesture} />
 
       {/* Local Privacy Notice */}
       <p className="flex items-start gap-2 font-mono text-[10px] leading-relaxed text-metallic-silver/85">

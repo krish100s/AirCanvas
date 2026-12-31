@@ -1,5 +1,5 @@
 import { Download, Hand, PenTool, Sparkles } from 'lucide-react';
-import { GESTURES, GESTURE_META } from '@/features/hand-tracking/gestureMeta.js';
+import { GESTURES } from '@/features/hand-tracking/gestureMeta.js';
 
 export const NAV_LINKS = [
   { label: 'Home', to: '/#home', sectionId: 'home' },
@@ -71,50 +71,67 @@ export const HOW_IT_WORKS_STEPS = [
   },
 ];
 
-export const LANDING_GESTURES = [
+export const LANDING_GESTURE_GROUPS = [
   {
-    id: GESTURES.DRAW,
-    title: GESTURE_META[GESTURES.DRAW].label.toUpperCase(),
-    badge: '1 Finger',
-    gesture: 'Raise only the index finger.',
-    description:
-      'Move your index finger to draw smooth strokes on the canvas.',
+    id: 'right-hand',
+    badge: 'R',
+    handLabel: 'RIGHT HAND',
+    roleLabel: 'DRAWING CONTROLS',
+    accent: 'lime',
+    summary: 'Exclusive to the canvas — draw, erase, or request clear.',
+    items: [
+      {
+        id: GESTURES.DRAW,
+        title: 'DRAW',
+        badge: '1 Finger',
+        gesture: 'Raise only the index finger.',
+        description: 'Draw freely or create shapes on the canvas.',
+      },
+      {
+        id: GESTURES.ERASER,
+        title: 'ERASER',
+        badge: 'Fist',
+        gesture: 'Make a closed fist.',
+        description: 'Erase existing strokes and shapes.',
+      },
+      {
+        id: GESTURES.OPEN_PALM,
+        title: 'CLEAR CANVAS',
+        badge: '5 Fingers',
+        gesture: 'Show an open palm and hold briefly.',
+        description: 'Opens the clear confirmation dialog.',
+      },
+    ],
   },
   {
-    id: GESTURES.MOVE,
-    title: GESTURE_META[GESTURES.MOVE].label.toUpperCase(),
-    badge: '2 Fingers',
-    gesture: 'Raise index and middle fingers.',
-    description: 'Navigate the cursor across the Studio without drawing.',
-  },
-  {
-    id: GESTURES.PINCH,
-    title: 'SELECT',
-    badge: 'Pinch',
-    gesture: 'Bring thumb and index fingertips together (pinch).',
-    description: 'Select colours, brush sizes and tools using a pinch.',
-  },
-  {
-    id: GESTURES.SCROLL,
-    title: GESTURE_META[GESTURES.SCROLL].label.toUpperCase(),
-    badge: '3 Fingers',
-    gesture: 'Raise index, middle and ring fingers; fold thumb & pinky.',
-    description:
-      'Move hand up or down inside the Tool Panel to scroll controls smoothly.',
-  },
-  {
-    id: GESTURES.ERASER,
-    title: GESTURE_META[GESTURES.ERASER].label.toUpperCase(),
-    badge: 'Fist',
-    gesture: 'Close your hand into a fist.',
-    description: 'Activate the eraser and remove unwanted strokes.',
-  },
-  {
-    id: GESTURES.OPEN_PALM,
-    title: 'CLEAR CANVAS',
-    badge: '5 Fingers',
-    gesture: 'Open your palm and hold it briefly.',
-    description:
-      'Open the canvas-clear confirmation dialog. Clearing always requires confirmation.',
+    id: 'left-hand',
+    badge: 'L',
+    handLabel: 'LEFT HAND',
+    roleLabel: 'UI CONTROLS',
+    accent: 'silver',
+    summary: 'Exclusive to the Studio UI — navigate, scroll, and select.',
+    items: [
+      {
+        id: GESTURES.MOVE,
+        title: 'MOVE CURSOR',
+        badge: '2 Fingers',
+        gesture: 'Raise index and middle fingers.',
+        description: 'Move the global cursor around the interface.',
+      },
+      {
+        id: GESTURES.SCROLL,
+        title: 'SCROLL PANEL',
+        badge: '3 Fingers',
+        gesture: 'Raise index, middle, and ring fingers.',
+        description: 'Move the hand up or down to scroll the Tool Panel.',
+      },
+      {
+        id: GESTURES.PINCH,
+        title: 'SELECT',
+        badge: 'Pinch',
+        gesture: 'Bring thumb and index fingertips together.',
+        description: 'Pinch to click and activate interface controls.',
+      },
+    ],
   },
 ];

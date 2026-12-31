@@ -165,7 +165,8 @@ function StudioPage() {
             containerRef={drawing.containerRef}
             canvasRef={drawing.canvasRef}
             gestureCursorRef={gestureDrawing.gestureCursorRef}
-            activeGesture={gestureDrawing.activeGesture}
+            leftGesture={gestureDrawing.leftGesture}
+            rightGesture={gestureDrawing.rightGesture}
             openPalmProgress={gestureDrawing.openPalmProgress}
             tool={drawing.tool}
             color={drawing.color}
@@ -194,7 +195,8 @@ function StudioPage() {
             onStart={webcam.startCamera}
             onStop={webcam.stopCamera}
             tracking={handTracking}
-            activeGesture={gestureDrawing.activeGesture}
+            leftGesture={gestureDrawing.leftGesture}
+            rightGesture={gestureDrawing.rightGesture}
           />
         </motion.div>
       </main>

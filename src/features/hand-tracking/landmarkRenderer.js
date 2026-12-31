@@ -17,8 +17,10 @@ export const HAND_CONNECTIONS = [
   [5, 9], [9, 13], [13, 17],
 ];
 
+export const WRIST = 0;
 export const THUMB_TIP = 4;
 export const INDEX_FINGER_TIP = 8;
+export const MIDDLE_FINGER_TIP = 12;
 const INDEX_BONE_START = 5;
 const MAJOR_LANDMARKS = new Set([0, 4, 5, 9, 13, 17]);
 
@@ -44,12 +46,10 @@ function projectLandmark(landmark, videoWidth, videoHeight, canvasWidth, canvasH
   let offsetY = 0;
 
   if (videoAspect > canvasAspect) {
-    // Video is wider than box -> horizontally cropped on left & right.
     drawHeight = canvasHeight;
     drawWidth = canvasHeight * videoAspect;
     offsetX = (canvasWidth - drawWidth) / 2;
   } else {
-    // Video is taller than box -> vertically cropped on top & bottom.
     drawWidth = canvasWidth;
     drawHeight = canvasWidth / videoAspect;
     offsetY = (canvasHeight - drawHeight) / 2;
@@ -73,25 +73,24 @@ export function clearLandmarkOverlay(ctx) {
   ctx.restore();
 }
 
-/**
- * Renders the 21 detected hand landmarks, bone connections, and a clear
- * Neon Lime index fingertip indicator on the webcam overlay canvas.
- */
-export function drawHandLandmarks({
+function drawSingleHand({
   ctx,
   landmarks,
+  side,
   videoWidth,
   videoHeight,
   canvasWidth,
   canvasHeight,
-  pulsePhase = 0,
-  gesture = GESTURES.NONE,
+  pulsePhase,
+  gesture,
 }) {
-  clearLandmarkOverlay(ctx);
+  if (!landmarks || landmarks.length < 21) return;
 
-  if (!landmarks || landmarks.length < 21 || !canvasWidth || !canvasHeight) {
-    return;
-  }
+  const isRightHand = side === 'right'; // RIGHT = Drawing (Neon Lime)
+  const accentStroke = isRightHand ? 'rgba(182, 255, 59, 0.92)' : 'rgba(245, 247, 242, 0.85)';
+  const accentSolid = isRightHand ? '#B6FF3B' : '#F5F7F2';
+  const baseBone = isRightHand ? 'rgba(182, 255, 59, 0.36)' : 'rgba(184, 192, 184, 0.52)';
+  const majorStroke = isRightHand ? '#B6FF3B' : '#F5F7F2';
 
   const pts = landmarks.map((lm) =>
     projectLandmark(lm, videoWidth, videoHeight, canvasWidth, canvasHeight)
@@ -107,14 +106,22 @@ export function drawHandLandmarks({
     const start = pts[from];
     const end = pts[to];
     const isIndexBone = from >= INDEX_BONE_START && to <= INDEX_FINGER_TIP;
+    const isMiddleBone = from >= 9 && to <= 12;
+    const isRingBone = from >= 13 && to <= 16;
+
+    const highlight = isRightHand
+      ? isIndexBone
+      : gesture === GESTURES.SCROLL
+        ? isIndexBone || isMiddleBone || isRingBone
+        : gesture === GESTURES.MOVE
+          ? isIndexBone || isMiddleBone
+          : isIndexBone;
 
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
     ctx.lineTo(end.x, end.y);
-    ctx.strokeStyle = isIndexBone
-      ? 'rgba(182, 255, 59, 0.92)'
-      : 'rgba(184, 192, 184, 0.58)';
-    ctx.lineWidth = isIndexBone ? 2.4 : 1.5;
+    ctx.strokeStyle = highlight ? accentStroke : baseBone;
+    ctx.lineWidth = highlight ? 2.2 : 1.35;
     ctx.stroke();
   }
 
@@ -125,21 +132,22 @@ export function drawHandLandmarks({
     const isMajor = MAJOR_LANDMARKS.has(i);
 
     ctx.beginPath();
-    ctx.arc(p.x, p.y, isMajor ? 3.5 : 2.3, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, isMajor ? 3.2 : 2.1, 0, Math.PI * 2);
     ctx.fillStyle = '#090B09';
     ctx.fill();
-    ctx.strokeStyle = isMajor ? '#F5F7F2' : '#B8C0B8';
-    ctx.lineWidth = isMajor ? 1.5 : 1.1;
+    ctx.strokeStyle = isMajor ? majorStroke : '#B8C0B8';
+    ctx.lineWidth = isMajor ? 1.4 : 1;
     ctx.stroke();
   }
 
-  // 3. Gesture-aware visual feedback on webcam overlay
+  // 3. Gesture-aware fingertip / palm indicator
   const tip = pts[INDEX_FINGER_TIP];
   const thumb = pts[THUMB_TIP];
-  const ringRadius = 11 + Math.sin(pulsePhase) * 2.5;
+  const middle = pts[MIDDLE_FINGER_TIP];
+  const ringRadius = 10 + Math.sin(pulsePhase) * 2.2;
 
-  if (gesture === GESTURES.PINCH) {
-    // Visual pinch indicator connecting thumb & index fingertips
+  if (!isRightHand && gesture === GESTURES.PINCH) {
+    // Left hand pinch-to-click bridge & pulse
     const midX = (tip.x + thumb.x) / 2;
     const midY = (tip.y + thumb.y) / 2;
 
@@ -151,21 +159,22 @@ export function drawHandLandmarks({
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(midX, midY, ringRadius + 2, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(182, 255, 59, 0.2)';
+    ctx.arc(midX, midY, ringRadius + 1, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(182, 255, 59, 0.22)';
     ctx.fill();
     ctx.strokeStyle = '#B6FF3B';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(midX, midY, 5.2, 0, Math.PI * 2);
+    ctx.arc(midX, midY, 4.8, 0, Math.PI * 2);
     ctx.fillStyle = '#B6FF3B';
     ctx.fill();
     ctx.strokeStyle = '#090B09';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
-  } else if (gesture === GESTURES.ERASER) {
+  } else if (isRightHand && gesture === GESTURES.ERASER) {
+    // Right hand closed-fist eraser ring
     const center = projectLandmark(
       getPalmCenter(landmarks),
       videoWidth,
@@ -183,38 +192,102 @@ export function drawHandLandmarks({
     ctx.setLineDash([5, 3]);
     ctx.stroke();
     ctx.setLineDash([]);
-  } else {
-    const isMove = gesture === GESTURES.MOVE;
-    const isDraw = gesture === GESTURES.DRAW;
-
-    // Soft outer halo
+  } else if (!isRightHand && gesture === GESTURES.SCROLL) {
+    // Left hand 3-finger scroll reticle anchored at middle fingertip
     ctx.beginPath();
-    ctx.arc(tip.x, tip.y, ringRadius + (isDraw ? 6 : 4), 0, Math.PI * 2);
-    ctx.fillStyle = isMove
-      ? 'rgba(184, 192, 184, 0.12)'
-      : 'rgba(182, 255, 59, 0.16)';
+    ctx.arc(middle.x, middle.y, ringRadius + 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(182, 255, 59, 0.12)';
     ctx.fill();
-
-    // Pulsing tracking reticle ring
-    ctx.beginPath();
-    ctx.arc(tip.x, tip.y, ringRadius, 0, Math.PI * 2);
-    ctx.strokeStyle = isMove
-      ? 'rgba(245, 247, 242, 0.8)'
-      : 'rgba(182, 255, 59, 0.92)';
-    ctx.lineWidth = isDraw ? 2 : 1.5;
-    ctx.setLineDash(isDraw ? [] : [4, 3]);
+    ctx.strokeStyle = '#B6FF3B';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Solid fingertip dot
     ctx.beginPath();
-    ctx.arc(tip.x, tip.y, isDraw ? 5.2 : 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = isMove ? '#F5F7F2' : '#B6FF3B';
+    ctx.arc(middle.x, middle.y, 4.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#B6FF3B';
     ctx.fill();
-    ctx.strokeStyle = isMove ? '#090B09' : '#F5F7F2';
-    ctx.lineWidth = 1.6;
+  } else {
+    const isActiveDraw = isRightHand && gesture === GESTURES.DRAW;
+    const isActiveMove = !isRightHand && gesture === GESTURES.MOVE;
+
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, ringRadius + (isActiveDraw ? 5 : 3), 0, Math.PI * 2);
+    ctx.fillStyle = isRightHand
+      ? 'rgba(182, 255, 59, 0.14)'
+      : 'rgba(245, 247, 242, 0.1)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, ringRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = isActiveMove ? '#F5F7F2' : accentStroke;
+    ctx.lineWidth = isActiveDraw ? 2 : 1.4;
+    ctx.setLineDash(isActiveDraw ? [] : [4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, isActiveDraw ? 4.8 : 4, 0, Math.PI * 2);
+    ctx.fillStyle = accentSolid;
+    ctx.fill();
+    ctx.strokeStyle = '#090B09';
+    ctx.lineWidth = 1.4;
     ctx.stroke();
   }
 
+  // 4. Compact wrist badge ('R' for Right/Draw, 'L' for Left/UI)
+  const wrist = pts[WRIST];
+  const badgeText = isRightHand ? 'R' : 'L';
+  ctx.beginPath();
+  ctx.arc(wrist.x, wrist.y + 12, 8.5, 0, Math.PI * 2);
+  ctx.fillStyle = isRightHand ? '#B6FF3B' : '#090B09';
+  ctx.fill();
+  ctx.strokeStyle = isRightHand ? '#090B09' : '#F5F7F2';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.fillStyle = isRightHand ? '#090B09' : '#F5F7F2';
+  ctx.font = 'bold 10px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badgeText, wrist.x, wrist.y + 12.5);
+
   ctx.restore();
+}
+
+/**
+ * Renders both detected hands simultaneously onto the webcam overlay canvas
+ * with distinct Neon Energy styling so Left (UI) and Right (Draw) are unmistakable.
+ */
+export function drawHandLandmarks({
+  ctx,
+  hands = [],
+  videoWidth,
+  videoHeight,
+  canvasWidth,
+  canvasHeight,
+  pulsePhase = 0,
+}) {
+  clearLandmarkOverlay(ctx);
+
+  if (!hands.length || !canvasWidth || !canvasHeight) {
+    return;
+  }
+
+  for (let i = 0; i < hands.length; i += 1) {
+    const hand = hands[i];
+    if (!hand?.landmarks) continue;
+    drawSingleHand({
+      ctx,
+      landmarks: hand.landmarks,
+      side: hand.side,
+      videoWidth,
+      videoHeight,
+      canvasWidth,
+      canvasHeight,
+      pulsePhase,
+      gesture: hand.gesture || GESTURES.NONE,
+    });
+  }
 }

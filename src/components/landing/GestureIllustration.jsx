@@ -116,7 +116,7 @@ function GestureIllustration({ gestureId }) {
             strokeWidth="1.8"
           />
           <circle cx="80" cy="34" r="3" fill="#B6FF3B" />
-          <circle cx="111" cy="31" r="3" fill="#F5F7F2" />
+          <circle cx="111" cy="31" r="3" fill="#B6FF3B" />
         </g>
       </svg>
     );
@@ -184,8 +184,8 @@ function GestureIllustration({ gestureId }) {
         <circle cx="66" cy="60" r="4.8" fill="#B6FF3B" stroke="#090B09" strokeWidth="1.5" />
 
         {/* Subtle target chip icon representing UI selection */}
-        <rect x="148" y="34" width="24" height="24" rx="6" fill="#171C17" stroke="#323C32" strokeWidth="1.2" />
-        <circle cx="160" cy="46" r="5" fill="#22D3EE" />
+        <rect x="148" y="34" width="24" height="24" rx="6" fill="#171C17" stroke="#B6FF3B" strokeOpacity="0.65" strokeWidth="1.2" />
+        <circle cx="160" cy="46" r="5" fill="#B6FF3B" />
       </svg>
     );
   }

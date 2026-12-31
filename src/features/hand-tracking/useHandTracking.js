@@ -6,7 +6,6 @@ import {
 import {
   clearLandmarkOverlay,
   drawHandLandmarks,
-  INDEX_FINGER_TIP,
 } from './landmarkRenderer.js';
 import {
   getTrackingStatusMeta,
@@ -14,11 +13,76 @@ import {
 } from './trackingStatus.js';
 
 /**
- * Connects MediaPipe Hand Landmarker to the existing useWebcam video element.
- * - Initializes the singleton model strictly once when the camera becomes active.
- * - Detects 1 hand (21 landmarks) in real time inside requestAnimationFrame.
- * - Renders landmarks + Neon Lime index fingertip indicator on overlayCanvasRef.
- * - Exposes raw landmarksRef for future gesture drawing without 60fps re-renders.
+ * Maps MediaPipe HandLandmarker handedness directly to the user's physical hands.
+ * Note: MediaPipe Tasks Vision reports handedness relative to a selfie-camera
+ * observer (person's own hand perspective), even on the raw un-mirrored video
+ * frame passed to detectForVideo().
+ *   MediaPipe 'Right' -> user's physical RIGHT hand (Canvas Drawing)
+ *   MediaPipe 'Left'  -> user's physical LEFT hand  (UI Control)
+ *
+ * The CSS-mirrored preview (`-scale-x-100`) and landmark projection
+ * (`1 - landmark.x`) are handled separately in the visual layer.
+ */
+function resolveHandsBySide(result) {
+  const landmarksList = result?.landmarks || [];
+  const handednessList = result?.handednesses || [];
+
+  const assigned = {
+    left: null, // User's physical LEFT hand (UI control)
+    right: null, // User's physical RIGHT hand (Canvas drawing)
+  };
+
+  const candidates = [];
+
+  for (let i = 0; i < landmarksList.length; i += 1) {
+    const landmarks = landmarksList[i];
+    if (!landmarks || landmarks.length < 21) continue;
+
+    const classification = handednessList[i]?.[0];
+    const rawCategory = classification?.categoryName;
+    const score = classification?.score ?? 0;
+
+    // Direct mapping matches the user's actual physical hands
+    const side =
+      rawCategory === 'Right'
+        ? 'right'
+        : rawCategory === 'Left'
+          ? 'left'
+          : null;
+
+    candidates.push({ landmarks, side, score });
+  }
+
+  // Prefer higher-confidence assignment if both detections momentarily claim the same label
+  candidates.sort((a, b) => b.score - a.score);
+
+  const leftovers = [];
+  for (let i = 0; i < candidates.length; i += 1) {
+    const item = candidates[i];
+    if (item.side && !assigned[item.side]) {
+      assigned[item.side] = item.landmarks;
+    } else {
+      leftovers.push(item);
+    }
+  }
+
+  // Assign any colliding/unlabeled hand to the remaining open slot so tracking stays smooth
+  for (let i = 0; i < leftovers.length; i += 1) {
+    if (!assigned.right) {
+      assigned.right = leftovers[i].landmarks;
+    } else if (!assigned.left) {
+      assigned.left = leftovers[i].landmarks;
+    }
+  }
+
+  return assigned;
+}
+
+/**
+ * Connects MediaPipe Hand Landmarker (numHands: 2) to the existing useWebcam video.
+ * - Tracks Left (UI control) and Right (Canvas drawing) hands independently.
+ * - Reuses a single singleton model and single requestAnimationFrame loop.
+ * - Avoids 60fps React re-renders by updating state only on presence changes.
  */
 export function useHandTracking({
   videoRef,
@@ -26,13 +90,13 @@ export function useHandTracking({
   onFrame,
 }) {
   const overlayCanvasRef = useRef(null);
-  const landmarksRef = useRef(null);
+  const handsRef = useRef({ left: null, right: null });
   const onFrameRef = useRef(onFrame);
   const rafRef = useRef(null);
   const lastVideoTimeRef = useRef(-1);
   const lastTimestampRef = useRef(0);
-  const lastTelemetryUpdateRef = useRef(0);
   const statusRef = useRef(TRACKING_STATES.CAMERA_OFF);
+  const presenceRef = useRef({ left: false, right: false });
 
   useEffect(() => {
     onFrameRef.current = onFrame;
@@ -40,9 +104,8 @@ export function useHandTracking({
 
   const [status, setStatus] = useState(TRACKING_STATES.CAMERA_OFF);
   const [error, setError] = useState(null);
-  const [indexTip, setIndexTip] = useState(null);
-  const [landmarkCount, setLandmarkCount] = useState(0);
-  const [handedness, setHandedness] = useState(null);
+  const [leftDetected, setLeftDetected] = useState(false);
+  const [rightDetected, setRightDetected] = useState(false);
   const [delegate, setDelegate] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -50,6 +113,17 @@ export function useHandTracking({
     if (statusRef.current !== nextState) {
       statusRef.current = nextState;
       setStatus(nextState);
+    }
+  }, []);
+
+  const updatePresence = useCallback((left, right) => {
+    if (presenceRef.current.left !== left) {
+      presenceRef.current.left = left;
+      setLeftDetected(left);
+    }
+    if (presenceRef.current.right !== right) {
+      presenceRef.current.right = right;
+      setRightDetected(right);
     }
   }, []);
 
@@ -62,15 +136,13 @@ export function useHandTracking({
 
   const resetTrackingState = useCallback(
     (nextState = TRACKING_STATES.CAMERA_OFF) => {
-      landmarksRef.current = null;
+      handsRef.current = { left: null, right: null };
       lastVideoTimeRef.current = -1;
       clearOverlay();
-      setIndexTip(null);
-      setLandmarkCount(0);
-      setHandedness(null);
+      updatePresence(false, false);
       updateStatus(nextState);
     },
-    [clearOverlay, updateStatus]
+    [clearOverlay, updatePresence, updateStatus]
   );
 
   const retry = useCallback(() => {
@@ -107,7 +179,6 @@ export function useHandTracking({
           video.videoWidth > 0 &&
           video.videoHeight > 0
         ) {
-          // Match overlay canvas backing buffer cleanly to displayed container size.
           const rect = canvas.getBoundingClientRect();
           const cssWidth = Math.max(1, Math.floor(rect.width));
           const cssHeight = Math.max(1, Math.floor(rect.height));
@@ -123,69 +194,60 @@ export function useHandTracking({
           if (video.currentTime !== lastVideoTimeRef.current) {
             lastVideoTimeRef.current = video.currentTime;
 
-            // MediaPipe requires strictly monotonically increasing timestamps.
             const now = Math.max(performance.now(), lastTimestampRef.current + 1);
             lastTimestampRef.current = now;
 
             try {
               const result = landmarker.detectForVideo(video, now);
-              const detectedLandmarks = result?.landmarks?.[0] || null;
-              landmarksRef.current = detectedLandmarks;
+              const hands = resolveHandsBySide(result);
+              handsRef.current = hands;
 
-              // Invoke gesture handler hook directly in rAF (zero extra React re-renders)
-              const activeGesture =
+              // Invoke dual-hand gesture controller directly inside rAF (zero extra re-renders)
+              const gestures =
                 onFrameRef.current?.({
-                  landmarks: detectedLandmarks,
+                  left: hands.left,
+                  right: hands.right,
                   now,
-                }) || undefined;
+                }) || {};
+
+              const overlayHands = [];
+              if (hands.left) {
+                overlayHands.push({
+                  side: 'left',
+                  landmarks: hands.left,
+                  gesture: gestures.left,
+                });
+              }
+              if (hands.right) {
+                overlayHands.push({
+                  side: 'right',
+                  landmarks: hands.right,
+                  gesture: gestures.right,
+                });
+              }
 
               const ctx = canvas.getContext('2d');
               if (ctx) {
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 drawHandLandmarks({
                   ctx,
-                  landmarks: detectedLandmarks,
+                  hands: overlayHands,
                   videoWidth: video.videoWidth,
                   videoHeight: video.videoHeight,
                   canvasWidth: cssWidth,
                   canvasHeight: cssHeight,
                   pulsePhase: rafTime * 0.006,
-                  gesture: activeGesture,
                 });
               }
 
-              if (detectedLandmarks && detectedLandmarks.length === 21) {
+              const hasLeft = Boolean(hands.left);
+              const hasRight = Boolean(hands.right);
+              updatePresence(hasLeft, hasRight);
+
+              if (hasLeft || hasRight) {
                 updateStatus(TRACKING_STATES.HAND_DETECTED);
-
-                // Throttle React state updates (~10 Hz) for smooth telemetry readout.
-                if (now - lastTelemetryUpdateRef.current >= 100) {
-                  lastTelemetryUpdateRef.current = now;
-                  const tip = detectedLandmarks[INDEX_FINGER_TIP];
-                  setIndexTip({
-                    x: 1 - tip.x, // Mirrored to match selfie preview
-                    y: tip.y,
-                    z: tip.z,
-                  });
-                  setLandmarkCount(detectedLandmarks.length);
-
-                  const rawLabel =
-                    result?.handednesses?.[0]?.[0]?.categoryName || null;
-                  // Swap label for mirrored selfie preview so user's right hand reads Right.
-                  const mirroredLabel =
-                    rawLabel === 'Left'
-                      ? 'Right'
-                      : rawLabel === 'Right'
-                        ? 'Left'
-                        : null;
-                  setHandedness(mirroredLabel);
-                }
               } else {
-                if (statusRef.current !== TRACKING_STATES.NO_HAND) {
-                  updateStatus(TRACKING_STATES.NO_HAND);
-                  setIndexTip(null);
-                  setLandmarkCount(0);
-                  setHandedness(null);
-                }
+                updateStatus(TRACKING_STATES.NO_HAND);
               }
             } catch (detectError) {
               console.error('[AirCanvas] Hand detection frame error:', detectError);
@@ -219,19 +281,26 @@ export function useHandTracking({
         rafRef.current = null;
       }
       clearOverlay();
-      landmarksRef.current = null;
+      handsRef.current = { left: null, right: null };
     };
-  }, [isCameraActive, retryCount, videoRef, clearOverlay, resetTrackingState, updateStatus]);
+  }, [
+    isCameraActive,
+    retryCount,
+    videoRef,
+    clearOverlay,
+    resetTrackingState,
+    updatePresence,
+    updateStatus,
+  ]);
 
   return {
     overlayCanvasRef,
-    landmarksRef,
+    handsRef,
     status,
     statusMeta: getTrackingStatusMeta(status),
     error,
-    indexTip,
-    landmarkCount,
-    handedness,
+    leftDetected,
+    rightDetected,
     delegate,
     retry,
   };
